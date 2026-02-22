@@ -1,0 +1,215 @@
+# -*- coding: utf-8 -*-
+"""
+Maze Experiment Backend - 最终修正版
+用于 PythonAnywhere 部署
+"""
+
+from flask import Flask, request, jsonify, send_file, abort
+from flask_cors import CORS
+from functools import wraps
+import json
+import os
+import time
+import hashlib
+import secrets
+from datetime import datetime
+
+app = Flask(__name__)
+
+# ============================================================
+# 配置区域 - 智能路径适配
+# ============================================================
+
+# 自动判断：如果当前路径包含 'kokofish'，说明在云端服务器
+# 务必确保你的 PythonAnywhere 用户名是 kokofish，否则请修改下方路径
+if '/home/kokofish' in os.getcwd():
+    # 云端环境 (PythonAnywhere) - 使用绝对路径
+    DATA_FOLDER = '/home/kokofish/experiment_data'
+else:
+    # 本地环境 (你的电脑) - 使用相对路径，自动创建文件夹
+    DATA_FOLDER = 'experiment_data'
+
+# ============================================================
+# 其他配置
+# ============================================================
+
+# 允许的前端域名 (包含本地调试和 GitHub Pages)
+ALLOWED_ORIGINS = [
+    'http://localhost',
+    'http://localhost:8080',
+    'http://127.0.0.1',
+    'http://127.0.0.1:5500',
+    'http://127.0.0.1:8080',
+    'https://wweichen99.github.io',  # 你的 GitHub Page
+]
+
+# 管理员密钥 - 已修正拼写，用于下载数据
+ADMIN_SECRET_KEY = 'thefateofophelia'
+
+# 数据大小限制 (5MB)
+MAX_DATA_SIZE = 5 * 1024 * 1024
+
+# 有效的 User ID 范围
+VALID_USER_IDS = list(range(1, 101))
+
+# ============================================================
+# CORS 配置
+# ============================================================
+
+CORS(app,
+     origins=ALLOWED_ORIGINS,
+     methods=['GET', 'POST'],
+     allow_headers=['Content-Type', 'X-Admin-Key'])
+
+# ============================================================
+# 辅助函数
+# ============================================================
+
+def require_admin_key(f):
+    """验证管理员密钥"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        admin_key = request.headers.get('X-Admin-Key')
+        if not admin_key or admin_key != ADMIN_SECRET_KEY:
+            abort(403, description='Invalid admin key')
+        return f(*args, **kwargs)
+    return decorated_function
+
+def validate_experiment_data(data):
+    """验证数据格式"""
+    errors = []
+    if 'userId' not in data:
+        errors.append('Missing userId')
+    elif data['userId'] not in VALID_USER_IDS:
+        errors.append(f'Invalid userId: must be between 1 and {max(VALID_USER_IDS)}')
+    if 'timestamp' not in data:
+        errors.append('Missing timestamp')
+    if 'allSessions' not in data:
+        errors.append('Missing allSessions')
+    elif not isinstance(data['allSessions'], list):
+        errors.append('allSessions must be an array')
+    return errors
+
+def sanitize_filename(user_id):
+    """生成安全文件名"""
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    safe_user_id = int(user_id)
+    return f"User_{safe_user_id}_{timestamp}.json"
+
+def get_client_info():
+    return {
+        'ip': request.remote_addr,
+        'user_agent': request.headers.get('User-Agent', 'unknown')[:200],
+        'origin': request.headers.get('Origin', 'unknown'),
+        'time': datetime.now().isoformat()
+    }
+
+# ============================================================
+# API 路由
+# ============================================================
+
+@app.route('/')
+def index():
+    return jsonify({
+        'status': 'ok',
+        'service': 'Maze Experiment Backend',
+        'version': '1.0.1',
+        'data_folder': DATA_FOLDER, # 方便调试时确认路径
+        'time': datetime.now().isoformat()
+    })
+
+@app.route('/ping', methods=['GET'])
+def ping():
+    return jsonify({'status': 'ok', 'pong': True})
+
+@app.route('/save_data', methods=['POST'])
+def save_data():
+    try:
+        content_length = request.content_length or 0
+        if content_length > MAX_DATA_SIZE:
+            return jsonify({'status': 'error', 'message': 'Data too large'}), 413
+
+        data = request.get_json()
+        if not data:
+            return jsonify({'status': 'error', 'message': 'Invalid JSON data'}), 400
+
+        validation_errors = validate_experiment_data(data)
+        if validation_errors:
+            return jsonify({'status': 'error', 'message': 'Validation failed', 'errors': validation_errors}), 400
+
+        # 确保目录存在
+        if not os.path.exists(DATA_FOLDER):
+            os.makedirs(DATA_FOLDER, mode=0o755)
+
+        filename = sanitize_filename(data['userId'])
+        filepath = os.path.join(DATA_FOLDER, filename)
+
+        data['_server_metadata'] = {
+            'received_at': datetime.now().isoformat(),
+            'client_ip_hash': hashlib.sha256(request.remote_addr.encode()).hexdigest()[:16],
+            'filename': filename
+        }
+
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+        log_entry = {'action': 'save_data', 'user_id': data['userId'], 'filename': filename, 'size': content_length}
+        print(f"Data saved: {json.dumps(log_entry)}") # PythonAnywhere console log
+
+        return jsonify({
+            'status': 'success',
+            'message': 'Data saved successfully',
+            'filename': filename
+        }), 200
+
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': 'Server error'}), 500
+
+@app.route('/admin/list', methods=['GET'])
+@require_admin_key
+def admin_list_files():
+    try:
+        if not os.path.exists(DATA_FOLDER):
+            return jsonify({'status': 'ok', 'files': [], 'count': 0})
+
+        files = []
+        for filename in os.listdir(DATA_FOLDER):
+            if filename.endswith('.json'):
+                filepath = os.path.join(DATA_FOLDER, filename)
+                stat = os.stat(filepath)
+                files.append({
+                    'filename': filename,
+                    'size_bytes': stat.st_size,
+                    'modified': datetime.fromtimestamp(stat.st_mtime).isoformat()
+                })
+        files.sort(key=lambda x: x['modified'], reverse=True)
+        return jsonify({'status': 'ok', 'files': files, 'count': len(files)})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/admin/download/<filename>', methods=['GET'])
+@require_admin_key
+def admin_download_file(filename):
+    try:
+        if '..' in filename or '/' in filename or '\\' in filename: abort(400)
+        filepath = os.path.join(DATA_FOLDER, filename)
+        if not os.path.exists(filepath): abort(404)
+        return send_file(filepath, as_attachment=True)
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# ============================================================
+# 错误处理
+# ============================================================
+
+@app.errorhandler(400)
+def bad_request(e): return jsonify({'status': 'error', 'message': str(e.description)}), 400
+@app.errorhandler(403)
+def forbidden(e): return jsonify({'status': 'error', 'message': 'Access denied'}), 403
+@app.errorhandler(404)
+def not_found(e): return jsonify({'status': 'error', 'message': 'Not found'}), 404
+@app.errorhandler(500)
+def server_error(e): return jsonify({'status': 'error', 'message': 'Internal server error'}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)

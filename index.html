@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <title>Maze 3D - Research Environment</title>
+    <meta name="description" content="3D Maze with Fire Simulation and Eye Tracking" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" media="screen" href="assets/css/style.css" />
+    <script src="webgazer.js" type="text/javascript"></script>
+    <style>
+        /* Overlays and Essential Styles */
+        #calibration-overlay, #transition-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color, #1a1a1a);
+            z-index: 9999;
+            font-family: 'Segoe UI', sans-serif;
+            opacity: 0.98;
+            text-align: center;
+            color: white;
+        }
+        #transition-screen { flex-direction: column; justify-content: center; align-items: center; display: none; }
+        .calib-instructions { position: absolute; top: 10%; width: 100%; text-align: center; color: var(--text-color); }
+        #webgazerVideoFeed, #webgazerVideoCanvas, #webgazerFaceOverlay, #webgazerFaceFeedbackBox {
+            display: block !important; visibility: visible !important;
+        }
+
+        /* --- NEW SETUP SCREEN STYLES --- */
+        :root {
+            --setup-bg-dark: #0a1124;
+            --setup-card-bg: #ffffff;
+            --setup-text-dark: #1a233a;
+            --setup-text-gray: #6b7280;
+            --setup-blue-btn: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+            --setup-border-radius: 16px;
+        }
+
+        /* Ensure box-sizing for custom layout */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        #setup-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #1a2a55 0%, #02071a 100%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        .setup-box {
+            background: var(--setup-card-bg);
+            padding: 40px;
+            border-radius: var(--setup-border-radius);
+            width: 90%;
+            max-width: 480px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            position: relative;
+            color: var(--setup-text-dark);
+        }
+
+        .setup-close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            color: var(--setup-text-gray);
+        }
+
+        .setup-box h1 {
+            margin: 0 0 30px 0;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--setup-text-dark);
+            letter-spacing: 0.025em;
+        }
+
+        /* Custom Input Style */
+        .input-group { margin-bottom: 30px; }
+        .setup-box input#user-id {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            outline: none;
+            color: var(--setup-text-dark);
+            transition: border-color 0.2s;
+            background: #fff;
+            text-align: left;
+        }
+        .setup-box input#user-id:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .setup-box input::placeholder { color: #9ca3af; }
+
+        /* Theme Select Buttons */
+        .theme-select {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        .theme-toggle-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #f3f4f6;
+            color: var(--setup-text-gray);
+        }
+        .theme-toggle-btn svg { width: 18px; height: 18px; }
+        
+        .theme-toggle-btn.active.day-btn {
+            background: #fff;
+            color: #f59e0b;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .theme-toggle-btn.active.night-btn {
+            background: #111827;
+            color: #fff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Divider */
+        .setup-divider {
+            height: 1px;
+            background: #e5e7eb;
+            border: none;
+            margin: 0 0 30px 0;
+        }
+
+        /* Start Button Section */
+        .start-section { margin-bottom: 30px; }
+        .setup-btn-main {
+            width: 100%;
+            padding: 16px;
+            background: var(--setup-blue-btn);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);
+            margin-bottom: 12px;
+        }
+        .setup-btn-main:hover { transform: translateY(-1px); box-shadow: 0 12px 20px -3px rgba(59, 130, 246, 0.5); }
+        .setup-btn-main:active { transform: translateY(1px); }
+
+        .setup-description {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--setup-text-gray);
+        }
+
+        .setup-progress {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .setup-progress .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            border: 2px solid transparent;
+        }
+        .setup-progress .connector {
+            width: 20px; height: 2px;
+            background: #e5e7eb;
+        }
+        .setup-progress .dot.active {
+            background: #fff;
+            border-color: #3b82f6;
+        }
+        .setup-progress .connector.active {
+            background: #3b82f6;
+        }
+
+        .loading-indicator {
+            display: none; margin-top: 20px; padding: 15px;
+            background: rgba(59, 130, 246, 0.1); border-radius: 8px; color: var(--setup-text-dark);
+        }
+        .loading-indicator.show { display: block; }
+        .loading-indicator .spinner {
+            display: inline-block; width: 20px; height: 20px; border: 2px solid #3b82f6;
+            border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite;
+            vertical-align: middle; margin-right: 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- QUESTIONNAIRE STYLES --- */
+        #questionnaire-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 17, 36, 0.98); 
+            z-index: 10001; overflow-y: auto; padding: 20px; font-family: 'Segoe UI', sans-serif;
+        }
+        .q-container {
+            background: var(--setup-card-bg); color: var(--setup-text-dark);
+            max-width: 700px; margin: 40px auto; padding: 40px; border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); text-align: left;
+        }
+        .q-container h2 { margin-top: 0; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; color: #1a233a; }
+        .q-form-group { margin-bottom: 25px; background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px solid #e5e7eb; }
+        .q-form-group label { display: block; font-weight: 600; margin-bottom: 12px; font-size: 0.95rem; line-height: 1.4; }
+        .q-radio-group label { display: inline-flex; align-items: center; margin-right: 15px; font-weight: normal; cursor: pointer; }
+        .q-radio-group input[type="radio"] { margin-right: 5px; }
+        .slider-wrapper { display: flex; align-items: center; gap: 15px; }
+        .slider-wrapper input[type="range"] { flex-grow: 1; cursor: pointer; }
+        .slider-val { font-weight: bold; color: #3b82f6; min-width: 30px; text-align: right; }
+        .q-text-input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-family: inherit; }
+        .q-submit-btn {
+            width: 100%; padding: 14px; background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+            border: none; border-radius: 8px; color: white; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3); transition: transform 0.1s;
+        }
+        .q-submit-btn:hover { transform: translateY(-1px); }
+    </style>
+  </head>
+  <body class="theme-night">
+    
+    <div id="setup-screen">
+        <div class="setup-box">
+            <button class="setup-close-btn" aria-label="Close">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            
+            <h1>EXPERIMENT SETUP</h1>
+
+            <div class="input-group">
+                <input type="text" id="user-id" placeholder="Enter ID (1-4)" />
+            </div>
+
+            <div class="theme-select">
+                <button class="theme-toggle-btn day-btn" onclick="setTheme('day')">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>
+                    DAY MODE
+                </button>
+                <button class="theme-toggle-btn night-btn active" onclick="setTheme('night')">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+                    NIGHT MODE
+                </button>
+            </div>
+
+            <hr class="setup-divider">
+
+            <div class="start-section">
+                <button class="setup-btn-main" onclick="initiateStudy()">BEGIN EXPERIMENT</button>
+                <span class="setup-description">Includes calibration and maze tasks</span>
+            </div>
+            
+            <div id="loading-indicator" class="loading-indicator">
+                <span class="spinner"></span>
+                <span id="loading-text">Initializing...</span>
+            </div>
+
+            <div class="setup-progress">
+                <div class="dot active"></div>
+                <div class="connector active"></div>
+                <div class="dot"></div>
+                <div class="connector"></div>
+                <div class="dot"></div>
+                <div class="connector"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="questionnaire-overlay">
+        
+        <div id="form-pre-container" class="q-container" style="display:none;">
+            <h2>实验前问卷 (Pre-Experiment)</h2>
+            <form id="form-pre">
+                <div class="q-form-group">
+                    <label>1. 您的年龄？ (Age)</label>
+                    <input type="number" class="q-text-input" name="age" required min="18" max="99" style="width: 150px;">
+                </div>
+                <div class="q-form-group">
+                    <label>2. 您的性别？ (Gender)</label>
+                    <div class="q-radio-group">
+                        <label><input type="radio" name="gender" value="Male" required> 男 (Male)</label>
+                        <label><input type="radio" name="gender" value="Female"> 女 (Female)</label>
+                        <label><input type="radio" name="gender" value="Non-binary"> 非二元性别</label>
+                        <label><input type="radio" name="gender" value="Prefer_not_to_say"> 不愿透露</label>
+                    </div>
+                </div>
+                <div class="q-form-group">
+                    <label>3. 您玩 3D 电子游戏（如第一人称射击、角色扮演）的频率是？</label>
+                    <div class="q-radio-group" style="display:flex; flex-direction:column; gap:8px;">
+                        <label><input type="radio" name="game_freq" value="1" required> 1 - 从不 (Never)</label>
+                        <label><input type="radio" name="game_freq" value="2"> 2 - 很少 (Rarely)</label>
+                        <label><input type="radio" name="game_freq" value="3"> 3 - 有时 (Sometimes)</label>
+                        <label><input type="radio" name="game_freq" value="4"> 4 - 经常 (Often)</label>
+                        <label><input type="radio" name="game_freq" value="5"> 5 - 总是 (Very Often)</label>
+                    </div>
+                </div>
+                <div class="q-form-group">
+                    <label>4. 您对阅读 2D 地图（如谷歌地图、平面图）的熟练程度是？ (1=极不熟练, 5=极其熟练)</label>
+                    <div class="slider-wrapper">
+                        <span>1</span>
+                        <input type="range" name="map_skill" min="1" max="5" value="3" required oninput="this.nextElementSibling.innerText = this.value">
+                        <span class="slider-val">3</span>
+                        <span>5</span>
+                    </div>
+                </div>
+                <h4>空间能力自评 (1=非常不同意, 7=非常同意)</h4>
+                <div class="q-form-group">
+                    <label>5. 我很擅长给别人指路。</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="sb_1" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span><span>7</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>6. 我不记得东西放在哪里了。（反向）</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="sb_2" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span><span>7</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>7. 我的方向感很好。</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="sb_3" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span><span>7</span></div>
+                </div>
+                <button type="button" class="q-submit-btn" onclick="submitPreQuestionnaire()">提交并进入校准阶段</button>
+            </form>
+        </div>
+
+        <div id="form-post-task-container" class="q-container" style="display:none;">
+            <h2 id="post-task-title">任务后问卷 (Post-Task)</h2>
+            <p style="color:#e74c3c; font-weight:bold;">请评价您刚刚完成的【火灾逃生任务】的体验。</p>
+            <form id="form-post-task">
+                <h4>认知负荷 (NASA-TLX)</h4>
+                <div class="q-form-group">
+                    <label>脑力需求：任务需要多少脑力活动（如思考、决策、记忆）？(0=极低, 100=极高)</label>
+                    <div class="slider-wrapper"><span>0</span><input type="range" name="tlx_mental" min="0" max="100" value="50" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">50</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>体力需求：任务需要多少体力活动（如操作鼠标/键盘）？</label>
+                    <div class="slider-wrapper"><span>0</span><input type="range" name="tlx_physical" min="0" max="100" value="50" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">50</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>时间需求：由于火势蔓延，你感到了多大的时间紧迫感？</label>
+                    <div class="slider-wrapper"><span>0</span><input type="range" name="tlx_temporal" min="0" max="100" value="50" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">50</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>挫败感：在任务中，你感到多大程度的挫败、压力或烦恼？</label>
+                    <div class="slider-wrapper"><span>0</span><input type="range" name="tlx_frustration" min="0" max="100" value="50" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">50</span></div>
+                </div>
+                <h4>空间决策 (1=非常不同意, 7=非常同意)</h4>
+                <div class="q-form-group">
+                    <label>重定向：当我遇到挡路的火源时，我能立即知道替代路线在哪里。</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="so_reorient" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span></div>
+                </div>
+                <div class="q-form-group">
+                    <label>心理地图：即使导航已关闭，我脑海中仍有一张清晰的建筑布局图。</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="so_mental" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span></div>
+                </div>
+                <div class="q-form-group" style="background:#fff3cd;">
+                    <label>注意力检测：为了表明您在认真阅读，请本题选择滑动到 2。</label>
+                    <div class="slider-wrapper"><span>1</span><input type="range" name="att_check" min="1" max="7" value="4" oninput="this.nextElementSibling.innerText = this.value"><span class="slider-val">4</span></div>
+                </div>
+                <h4>操纵检验</h4>
+                <div class="q-form-group">
+                    <label>在刚刚建筑的【无火灾学习阶段】，您使用的是哪种导航工具？</label>
+                    <div class="q-radio-group">
+                        <label><input type="radio" name="manipulation" value="minimap" required> 2D 小地图</label>
+                        <label><input type="radio" name="manipulation" value="xray"> X-ray 透视视野</label>
+                        <label><input type="radio" name="manipulation" value="notsure"> 不确定</label>
+                    </div>
+                </div>
+                <button type="button" class="q-submit-btn" onclick="submitPostTaskQuestionnaire()">提交</button>
+            </form>
+        </div>
+
+        <div id="form-post-exp-container" class="q-container" style="display:none;">
+            <h2>实验后问卷 (Final Comparison)</h2>
+            <form id="form-post-exp">
+                <div class="q-form-group">
+                    <label>1. 总体而言，您更喜欢哪种导航模式来【学习】陌生建筑的布局？</label>
+                    <div class="q-radio-group">
+                        <label><input type="radio" name="pref_learn" value="minimap" required> 2D 小地图</label>
+                        <label><input type="radio" name="pref_learn" value="xray"> X-ray 透视视野</label>
+                    </div>
+                </div>
+                <div class="q-form-group">
+                    <label>2. 当火灾挡路时，哪种模式让您感觉更有信心找到新路？</label>
+                    <div class="q-radio-group">
+                        <label><input type="radio" name="pref_fire" value="minimap" required> 2D 小地图</label>
+                        <label><input type="radio" name="pref_fire" value="xray"> X-ray 透视视野</label>
+                    </div>
+                </div>
+                <div class="q-form-group">
+                    <label>3. 请简要说明您的选择理由：</label>
+                    <textarea class="q-text-input" name="reason" rows="3" placeholder="例如：透视让我更容易看到远处的墙壁..."></textarea>
+                </div>
+                <button type="button" class="q-submit-btn" onclick="submitPostExpQuestionnaire()">完成实验并保存数据</button>
+            </form>
+        </div>
+    </div>
+
+
+    <div id="transition-screen">
+        <h2 id="transition-title" style="font-size: 2.5rem; margin-bottom: 1rem;">STAGE COMPLETE</h2>
+        <p id="transition-msg" style="font-size: 1.2rem; margin-bottom: 2rem;">Ready for the next segment?</p>
+        <button class="setup-btn" style="max-width: 300px; padding:15px; background:#2ecc71; color:white; border:none; border-radius:5px; cursor:pointer;" onclick="resumeNextSegment()">CONTINUE TO NEXT TASK</button>
+    </div>
+
+    <div id="calibration-overlay">
+        <div class="calib-instructions">
+            <h2 id="calib-title" style="font-size: clamp(1.2rem, 3vw, 2rem);">EYE TRACKING CALIBRATION</h2>
+            <p id="calib-instruction" style="font-weight: bold; color: #2ecc71; font-size: 1.2rem;">Please move your mouse to the GREEN DOT and click it 5 times.</p>
+            <p id="calib-status">Progress: 0/9 dots</p>
+        </div>
+    </div>
+    
+    <div id="ui-layer">
+        <div id="hud-left" class="hud-panel">
+            <div class="webcam-container">
+                <div id="webgazer-target"></div>
+                <div class="scanner-overlay"></div>
+            </div>
+        </div>
+
+        <div id="hud-top">
+            <div id="phase-indicator" style="color: #00f0ff; font-weight: bold; padding: 10px; font-family: monospace;"></div>
+            <button class="hud-btn" onclick="togglePanel('hud-left')" title="Toggle Gaze Feed">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            </button>
+            <button id="btn-toggle-map" class="hud-btn" onclick="togglePanel('hud-right')" title="Toggle Map">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>
+            </button>
+            <button class="hud-btn warning" id="btn-export" onclick="downloadMazeData()" title="Emergency Data Export">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            </button>
+        </div>
+
+        <div id="hud-right" class="hud-panel">
+            <div id="minimap-container">
+                <canvas id="minimap"></canvas>
+                <canvas id="objects"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvasContainer"></div>
+
+    <audio id="bumpSound">
+      <source src="assets/sound/bat.mp3" />
+    </audio>
+
+    <script src="assets/js/three.min.js"></script>
+    <script src="assets/js/Demonixis.Input.js"></script>
+    <script src="assets/js/Demonixis.Minimap.js"></script>
+    <script src="assets/js/Demonixis.GameHelper.js"></script>
+    <script src="assets/js/maze3d.js"></script>
+
+    <script>
+      function setTheme(t) {
+        document.body.className = 'theme-' + t;
+        localStorage.setItem('user-theme', t);
+
+        const dayBtn = document.querySelector('.day-btn');
+        const nightBtn = document.querySelector('.night-btn');
+        if (dayBtn && nightBtn) {
+            dayBtn.classList.toggle('active', t === 'day');
+            nightBtn.classList.toggle('active', t === 'night');
+        }
+      }
+
+      function togglePanel(pId) {
+        var p = document.getElementById(pId);
+        if (p) {
+            var isHidden = (window.getComputedStyle(p).opacity === '0');
+            p.style.opacity = isHidden ? '1' : '0';
+            p.style.pointerEvents = isHidden ? 'auto' : 'none';
+        }
+      }
+
+      function showLoading(show, text) {
+        const indicator = document.getElementById('loading-indicator');
+        const loadingText = document.getElementById('loading-text');
+        if (indicator) {
+            indicator.classList.toggle('show', show);
+            if (text && loadingText) {
+                loadingText.textContent = text;
+            }
+        }
+      }
+
+      window.onload = function() {
+          const saved = localStorage.getItem('user-theme') || 'night';
+          setTheme(saved);
+      };
+    </script>
+  </body>
+</html>

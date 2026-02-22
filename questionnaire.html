@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Maze Fire Escape Experiment - Questionnaire</title>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        h1 { text-align: center; color: #111827; margin-bottom: 10px; }
+        h2 { border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; margin-top: 40px; color: #111827; }
+        .instructions { text-align: center; color: var(--text-muted); margin-bottom: 30px; }
+        
+        .section-desc { font-style: italic; color: var(--text-muted); margin-bottom: 20px; }
+
+        .question-block {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .question-text { font-weight: 600; margin-bottom: 15px; font-size: 1.05rem; }
+
+        /* Standard Radio Buttons (Demographics) */
+        .radio-group { display: flex; flex-direction: column; gap: 10px; }
+        .radio-group label { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+        /* Likert Scale Styling */
+        .likert-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            position: relative;
+        }
+        .likert-container::before {
+            content: ''; position: absolute; top: 40%; left: 5%; right: 5%;
+            height: 2px; background: var(--border-color); z-index: 1;
+        }
+        .likert-item {
+            display: flex; flex-direction: column; align-items: center;
+            z-index: 2; background: #f9fafb; padding: 0 5px; cursor: pointer;
+            width: 14%; text-align: center;
+        }
+        .likert-item input[type="radio"] {
+            width: 20px; height: 20px; cursor: pointer; margin-bottom: 8px;
+            accent-color: var(--primary-color);
+        }
+        .likert-label { font-size: 0.85rem; color: var(--text-muted); line-height: 1.2; }
+        
+        .scale-anchors {
+            display: flex; justify-content: space-between;
+            font-size: 0.85rem; font-weight: bold; color: var(--text-muted); margin-top: 5px;
+        }
+
+        /* Text inputs */
+        input[type="text"], textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 6px; font-family: inherit; font-size: 1rem;
+            box-sizing: border-box; margin-top: 10px;
+        }
+        input[type="text"]:focus, textarea:focus {
+            outline: none; border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            display: block; width: 100%; padding: 15px; margin-top: 40px;
+            background-color: var(--primary-color); color: white;
+            font-size: 1.2rem; font-weight: bold; border: none; border-radius: 8px;
+            cursor: pointer; transition: background-color 0.2s;
+        }
+        .submit-btn:hover { background-color: var(--primary-hover); }
+
+        @media (max-width: 600px) {
+            .container { padding: 20px; }
+            .likert-label { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Experiment Questionnaire</h1>
+    <p class="instructions">Thank you for participating in the 3D Maze Fire Escape experiment. Please answer the following questions based on your experience.</p>
+
+    <form id="questionnaireForm">
+        
+        <div class="question-block" style="background: #eff6ff; border-color: #bfdbfe;">
+            <div class="question-text">Participant ID (Please enter the same ID you used for the maze task):</div>
+            <input type="text" name="UserID" placeholder="e.g., User_1" required>
+        </div>
+
+        <h2>Part 1: Pre-Experiment Background</h2>
+        <p class="section-desc">General information and gaming experience.</p>
+
+        <div class="question-block">
+            <div class="question-text">1. What is your gender?</div>
+            <div class="radio-group">
+                <label><input type="radio" name="Gender" value="Male" required> Male</label>
+                <label><input type="radio" name="Gender" value="Female"> Female</label>
+                <label><input type="radio" name="Gender" value="Other"> Other / Prefer not to say</label>
+            </div>
+        </div>
+
+        <div class="question-block">
+            <div class="question-text">2. What is your age group?</div>
+            <div class="radio-group">
+                <label><input type="radio" name="Age" value="Under 18" required> Under 18</label>
+                <label><input type="radio" name="Age" value="18-24"> 18-24</label>
+                <label><input type="radio" name="Age" value="25-30"> 25-30</label>
+                <label><input type="radio" name="Age" value="31+"> 31 and above</label>
+            </div>
+        </div>
+
+        <div id="likert-questions-container"></div>
+
+        <h2>Part 3: Qualitative Feedback</h2>
+        <p class="section-desc">Please share your thoughts in your own words.</p>
+
+        <div class="question-block">
+            <div class="question-text">O1. What feature or design in this system was the MOST HELPFUL for you in finding the way out? Why?</div>
+            <textarea name="O1_HelpfulFeature" rows="4" required placeholder="Type your answer here..."></textarea>
+        </div>
+
+        <div class="question-block">
+            <div class="question-text">O2. What was the BIGGEST DIFFICULTY you encountered during the navigation or escape process? Do you have any suggestions for improvement?</div>
+            <textarea name="O2_Difficulty" rows="4" required placeholder="Type your answer here..."></textarea>
+        </div>
+
+        <button type="button" class="submit-btn" onclick="submitSurvey()">Submit Questionnaire</button>
+    </form>
+</div>
+
+<script>
+    // 定义所有的 7点量表 题目
+    const likertQuestions = [
+        // Pre-Experiment
+        { id: 'Q3', text: '3. How often do you play 3D or First-Person Shooter (FPS) video games?', left: 'Never', right: 'Almost daily' },
+        { id: 'Q4', text: '4. How familiar are you with navigating 3D virtual environments using a keyboard (e.g., W, A, S, D or arrow keys)?', left: 'Very unfamiliar', right: 'Very familiar' },
+        { id: 'Q5', text: '5. How would you rate your general sense of direction in daily life?', left: 'Very poor (often get lost)', right: 'Very good (excellent)' },
+        
+        // Title separator for JS injection
+        { type: 'title', title: 'Part 2: Post-Experiment Evaluation', desc: 'Please rate each statement based on the maze task you just completed.' },
+        { type: 'subtitle', title: 'Section A: Task Experience Evaluation' },
+
+        { id: 'T1', text: 'T1. How anxious did you feel when searching for the escape route in the fire simulation environment?', left: 'Very Low', right: 'Very High' },
+        { id: 'T2', text: 'T2. How clearly do you remember the maze layout and the correct escape route after the experiment?', left: 'Very Low', right: 'Very High' },
+        { id: 'T3', text: 'T3. How familiar are you with the overall interior layout of the 3D maze after using the navigation system?', left: 'Very Low', right: 'Very High' },
+        { id: 'T4', text: 'T4. How difficult was it to complete the initial phase (including eye-tracker calibration and environment familiarization)?', left: 'Very Low', right: 'Very High' },
+        { id: 'T5', text: 'T5. How difficult was it to complete the final wayfinding and escape task under the fire simulation scenario?', left: 'Very Low', right: 'Very High' },
+        { id: 'T6', text: 'T6. How confident were you in finding the correct route using the system interface (e.g., Mini-map)?', left: 'Very Low', right: 'Very High' },
+        { id: 'T7', text: 'T7. How anxious or tense did you feel overall during the maze escape task?', left: 'Very Low', right: 'Very High' },
+
+        { type: 'subtitle', title: 'Section B: System Usability Evaluation' },
+        { id: 'U1', text: 'U1 (Efficiency). How easy is the 3D maze navigation system (including HUD and Mini-map) to use?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U2', text: 'U2 (Efficiency). How well did you understand how to operate this navigation system (e.g., movement, checking the map) during the experiment?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U3', text: 'U3 (Effectiveness). How useful is the "Mini-map" feature for finding your way out in the complex 3D maze?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U4', text: 'U4 (Effectiveness). How helpful is the system in helping you understand and remember the spatial layout of the maze?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U5', text: 'U5 (Satisfaction). How interesting did you find this 3D maze escape test combined with fire simulation?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U6', text: 'U6 (Satisfaction). How likely are you to use or experience a similar first-person 3D navigation system again in the future?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'U7', text: 'U7 (Satisfaction). How likely are you to recommend participating in this system test to others?', left: 'Strongly Disagree', right: 'Strongly Agree' },
+
+        { type: 'subtitle', title: 'Section C: Cognitive Load & Spatial Understanding' },
+        { id: 'C1', text: 'C1. I could clearly understand my exact location within the 3D maze environment.', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'C2', text: 'C2. The information shown on the interface (e.g., Mini-map, phase indicators) was easy to process and understand.', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'C3', text: 'C3. The visual information in the environment (e.g., fire simulation effects, restricted vision) was overwhelming or distracting. (Reverse question)', left: 'Strongly Disagree', right: 'Strongly Agree' },
+        { id: 'C4', text: 'C4. I could easily relate the 2D information shown on the Mini-map to the actual 3D environment from my first-person perspective.', left: 'Strongly Disagree', right: 'Strongly Agree' },
+
+        { type: 'subtitle', title: 'Section D: Physical Feedback' },
+        { id: 'S1', text: 'S1 (Simulator Sickness). Did you experience any dizziness, nausea, spatial disorientation, or eye fatigue during the experiment?', left: 'Not at all', right: 'Very severe' }
+    ];
+
+    // 动态生成 Likert 题目 HTML
+    const container = document.getElementById('likert-questions-container');
+    
+    likertQuestions.forEach(q => {
+        if (q.type === 'title') {
+            container.innerHTML += `<h2>${q.title}</h2><p class="section-desc">${q.desc}</p>`;
+            return;
+        }
+        if (q.type === 'subtitle') {
+            container.innerHTML += `<h3 style="margin-top:30px; color:#3b82f6;">${q.title}</h3>`;
+            return;
+        }
+
+        let scalesHtml = '';
+        for(let i=1; i<=7; i++) {
+            scalesHtml += `
+                <label class="likert-item">
+                    <input type="radio" name="${q.id}" value="${i}" required>
+                    <span class="likert-label">${i}</span>
+                </label>
+            `;
+        }
+
+        const questionHtml = `
+            <div class="question-block">
+                <div class="question-text">${q.text}</div>
+                <div class="likert-container">${scalesHtml}</div>
+                <div class="scale-anchors">
+                    <span>(1) ${q.left}</span>
+                    <span>(7) ${q.right}</span>
+                </div>
+            </div>
+        `;
+        container.innerHTML += questionHtml;
+    });
+
+    // 提交处理函数
+    function submitSurvey() {
+        const form = document.getElementById('questionnaireForm');
+        
+        // 检查表单是否全部填写完成
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        // 提取数据为 JSON 对象
+        const formData = new FormData(form);
+        const results = Object.fromEntries(formData.entries());
+        
+        // 加上时间戳
+        results['Timestamp'] = new Date().toISOString();
+
+        console.log("=== Questionnaire Data Ready to Save ===");
+        console.log(JSON.stringify(results, null, 2));
+
+        // 通过 fetch 将 JSON 发送给 Flask 后端
+        // 如果您在本地测试，可能需要写完整路径，比如 'http://127.0.0.1:5000/save_questionnaire'
+        // 如果部署在 PythonAnywhere，写 '/save_questionnaire' 或您的 PythonAnywhere 完整域名
+        
+        const backendUrl = 'http://127.0.0.1:5000/save_questionnaire'; // 根据您的实际运行环境修改
+        
+        fetch(backendUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(results)
+        }).then(response => response.json())
+          .then(data => {
+            if(data.status === 'success') {
+                alert("Thank you! Your responses have been recorded successfully.");
+                // 可选：结束后跳转回首页或感谢页面
+                // window.location.href = "index.html"; 
+            } else {
+                alert("Error saving data: " + data.message);
+            }
+        }).catch(err => {
+            console.error(err);
+            alert("Network error, please try again.");
+        });
+
+        alert("Test Submit Successful! \n(Check console [F12] to see the JSON output.)\nThank you for participating!");
+    }
+</script>
+
+</body>
+</html>
